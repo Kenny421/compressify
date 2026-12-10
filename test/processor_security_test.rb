@@ -728,6 +728,28 @@ class ProcessorSecurityTest < Minitest::Test
     assert_equal({ blob: replacement }, attachment.updated_attrs)
   end
 
+  def test_watermark_replaces_source_even_when_output_is_larger
+    Compressify.config.skip_larger_output = true
+    source_blob = FakeBlob.new("small-source", {}, "image/png", nil, 4)
+    attachment = FakeAttachment.new(blob: source_blob, record: Object.new, record_id: 88,
+                                    record_type: "Photo", name: "image")
+    processor = Compressify::Processor.new(attachment: attachment, options: {})
+    processor.instance_variable_set(:@target_name, :image)
+    processor.instance_variable_set(:@replace_mode, true)
+    replacement = Object.new
+
+    Tempfile.create(["watermarked-", ".png"]) do |outfile|
+      outfile.write("123456789")
+      outfile.flush
+      patch_class_method(ActiveStorage::Blob, :create_and_upload!, ->(**_kwargs) { replacement }) do
+        processor.send(:attach_output!, source_blob: source_blob, outfile: outfile,
+          filename: "output.png", content_type: "image/png", fingerprint: "fp-watermark",
+          mode: :image, options_snapshot: { watermark: { text: "KinkVybez" } })
+      end
+    end
+    assert_equal({ blob: replacement }, attachment.updated_attrs)
+  end
+
   def test_larger_output_is_allowed_when_guard_disabled
     Compressify.config.skip_larger_output = false
     source_blob = FakeBlob.new("small-source", {}, "image/jpeg", nil, 4)

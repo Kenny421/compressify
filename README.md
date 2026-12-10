@@ -168,6 +168,32 @@ class Gallery < ApplicationRecord
 end
 ```
 
+## Image watermarks
+
+Watermark the optimized image as part of the same background conversion:
+
+```ruby
+auto_compress :image, format: :webp, quality: 78,
+  watermark: { text: "KinkVybez", opacity: 0.6, position: :bottom_right }
+```
+
+`text` is required (1–100 characters, single line). `opacity` is greater than
+0 and at most 1; it defaults to 0.6. `position` defaults to `bottom_right` and
+also accepts `bottom_left`, `top_left`, `top_right`, or `center`. Text is
+rendered with translucent white lettering and a dark shadow. Text rendering
+requires a libvips build with Pango support and an available sans-serif font.
+Options become part of the fingerprint and blob metadata, so do not put
+secrets in them.
+
+An explicit watermark bypasses the tiny-image, no-resize, and larger-output
+storage shortcuts: otherwise they could silently leave the image unmarked.
+With replacement and original purging enabled, the unreferenced source is
+purged after the replacement commits, though both may exist during processing
+or when the source is shared. Watermarking does not prevent screenshots or
+copying. The original remains accessible until the job finishes unless the app
+implements its own processing-state access control. Existing attachments are
+not automatically reprocessed when an option changes.
+
 ## Video Compression
 
 Enable video compression explicitly:
@@ -227,6 +253,7 @@ Common options:
 - `size:` shorthand resize syntax such as `"1600x1600"` or `"600x600!"`
 - `resize_to_limit:` direct resize option
 - `resize_to_fill:` direct exact-size resize option
+- `watermark:` optional text watermark settings for stored images
 - `attach_to:` keep original and store compressed output elsewhere
 - `only:` `:create`, `:update`, or both
 - `if:` conditional lambda

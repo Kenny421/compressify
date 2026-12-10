@@ -107,6 +107,7 @@ module Compressify
 
       if image?(blob)
         image_opts = merged_image_options
+        Compressify::ImageWatermark.validate!(image_opts[:watermark]) if image_opts[:watermark]
         if try_reuse_derivative!(source_blob: blob, mode: :image, options_snapshot: image_opts)
           return
         end
@@ -163,7 +164,7 @@ module Compressify
 
     def merged_image_options
       Compressify.config.default_image_options.deep_merge(
-        @options.slice(:format, :quality, :resize_to_limit, :resize_to_fill, :strip, :saver)
+        @options.slice(:format, :quality, :resize_to_limit, :resize_to_fill, :strip, :saver, :watermark)
       )
     end
 
@@ -322,6 +323,7 @@ module Compressify
 
       if @replace_mode && Compressify.config.skip_larger_output &&
           @options[:allow_larger_output] != true &&
+          !(mode == :image && options_snapshot[:watermark]) &&
           source_byte_size && output_byte_size >= source_byte_size
         @result = { status: "skipped", reason: "larger_output", mode: mode.to_s,
                     source_bytes: source_byte_size, output_bytes: output_byte_size }
@@ -630,6 +632,7 @@ module Compressify
     end
 
     def image_transform_requested?(blob, opts)
+      return true if opts[:watermark]
       return true if opts[:resize_to_limit].is_a?(Array)
       return true if opts[:resize_to_fill].is_a?(Array)
 
@@ -647,6 +650,7 @@ module Compressify
     end
 
     def skip_if_no_resize_needed?(blob, opts)
+      return false if opts[:watermark]
       return false unless Compressify.config.skip_if_no_resize_needed
       return false unless opts[:resize_to_limit].is_a?(Array)
       return false if opts[:resize_to_fill].is_a?(Array)

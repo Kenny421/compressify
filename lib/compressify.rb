@@ -17,6 +17,7 @@ require_relative "compressify/postgres_semaphore"
 require_relative "compressify/job"
 require_relative "compressify/purge_original_job"
 require_relative "compressify/processor"
+require_relative "compressify/image_watermark"
 require_relative "compressify/image_processor"
 require_relative "compressify/video_processor"
 require_relative "compressify/railtie" if defined?(Rails::Railtie)

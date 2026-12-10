@@ -58,6 +58,9 @@ module Compressify
             end
           end
 
+          # Apply the mark after resizing so its size is relative to the stored image.
+          img = Compressify::ImageWatermark.call(img, opts[:watermark]) if opts[:watermark]
+
           saver_opts = (opts[:saver] || {}).dup
           q = context_send(:adaptive_quality_for, base_quality: opts[:quality].to_i, image: img, blob: blob)
           raise Compressify::Error, "Image pipeline produced nil image" unless img
